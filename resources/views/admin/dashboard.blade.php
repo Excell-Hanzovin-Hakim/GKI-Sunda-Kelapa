@@ -101,6 +101,21 @@
                 </article>
 
                 <article class="admin-module">
+                    <span class="admin-badge">Aktif</span>
+
+                    <h3>Peminjaman Ruangan</h3>
+
+                    <p>
+                        Pantau jadwal peminjaman ruangan, kelola daftar
+                        ruangan, dan batalkan jadwal jika diperlukan.
+                    </p>
+
+                    <a href="{{ route('admin.bookings.index') }}" class="admin-button">
+                        Kelola Ruangan
+                    </a>
+                </article>
+
+                <article class="admin-module">
                     <span class="admin-badge">Belum tersedia</span>
 
                     <h3>Data Jemaat &amp; Keluarga</h3>

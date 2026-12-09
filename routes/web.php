@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\RoomBookingController as AdminRoomBookingController;
 use App\Http\Controllers\Admin\WartaController;
 use App\Http\Controllers\Auth\JemaatAuthController;
+use App\Http\Controllers\RoomBookingController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -22,6 +24,22 @@ Route::get('/', function () {
 Route::get('/warta/{warta}/pdf', [WartaController::class, 'pdf'])
     ->whereNumber('warta')
     ->name('warta.pdf');
+
+// Peminjaman ruangan gereja.
+Route::get('/pinjam-ruangan', [RoomBookingController::class, 'index'])
+    ->name('bookings.index');
+
+Route::get('/pinjam-ruangan/ketersediaan', [RoomBookingController::class, 'availability'])
+    ->name('bookings.availability');
+
+Route::post('/pinjam-ruangan', [RoomBookingController::class, 'store'])
+    ->middleware(['auth', 'throttle:20,1'])
+    ->name('bookings.store');
+
+Route::patch('/pinjam-ruangan/{booking}/batal', [RoomBookingController::class, 'cancel'])
+    ->whereNumber('booking')
+    ->middleware('auth')
+    ->name('bookings.cancel');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [JemaatAuthController::class, 'showLogin'])
@@ -69,5 +87,23 @@ Route::middleware(['auth', 'admin'])
         Route::delete('/warta/{warta}', [WartaController::class, 'destroy'])
             ->whereNumber('warta')
             ->name('warta.destroy');
+
+        Route::get('/peminjaman', [AdminRoomBookingController::class, 'index'])
+            ->name('bookings.index');
+
+        Route::patch('/peminjaman/{booking}/batal', [AdminRoomBookingController::class, 'cancel'])
+            ->whereNumber('booking')
+            ->name('bookings.cancel');
+
+        Route::delete('/peminjaman/{booking}', [AdminRoomBookingController::class, 'destroy'])
+            ->whereNumber('booking')
+            ->name('bookings.destroy');
+
+        Route::post('/ruangan', [AdminRoomBookingController::class, 'storeRoom'])
+            ->name('rooms.store');
+
+        Route::patch('/ruangan/{room}/toggle', [AdminRoomBookingController::class, 'toggleRoom'])
+            ->whereNumber('room')
+            ->name('rooms.toggle');
     });
 

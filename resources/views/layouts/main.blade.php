@@ -55,6 +55,9 @@
                     <a href="{{ route('home') }}#warta">Warta</a>
                 </li>
                 <li>
+                    <a href="{{ route('bookings.index') }}">Pinjam Ruangan</a>
+                </li>
+                <li>
                     <a href="{{ route('home') }}#kontak">Kontak</a>
                 </li>
             </ul>
@@ -140,6 +143,11 @@
                         <li>
                             <a href="{{ route('home') }}#warta">
                                 Warta &amp; Kegiatan
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('bookings.index') }}">
+                                Peminjaman Ruangan
                             </a>
                         </li>
                         <li>
