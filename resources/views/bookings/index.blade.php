@@ -112,11 +112,11 @@
                                 </div>
 
                                 <div class="room-info-box" id="room-info-box">
-                                    <div class="room-info-meta">
+                                    <div class="room-info-meta" style="margin-bottom:0;">
                                         <span><strong>Area:</strong> <span id="room-info-location">{{ $activeRoom->location ?? '-' }}</span></span>
                                         <span><strong>Kapasitas:</strong> <span id="room-info-capacity">{{ $activeRoom->capacity }}</span> orang</span>
                                     </div>
-                                    <p id="room-info-description">{{ $activeRoom->description }}</p>
+                                    <p id="room-info-description" @if (! $activeRoom->description) hidden @endif>{{ $activeRoom->description }}</p>
                                 </div>
                             </div>
 
@@ -464,7 +464,11 @@
                     if (!opt) return;
                     if (infoLocation) infoLocation.textContent = opt.dataset.location || '-';
                     if (infoCapacity) infoCapacity.textContent = opt.dataset.capacity || '-';
-                    if (infoDescription) infoDescription.textContent = opt.dataset.description || '';
+                    if (infoDescription) {
+                        const desc = opt.dataset.description || '';
+                        infoDescription.textContent = desc;
+                        infoDescription.hidden = desc === '';
+                    }
                 }
 
                 function clearSelection() {
