@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Mail\NewRoomBookingAdminMail;
 use App\Models\Room;
 use App\Models\RoomBooking;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class RoomBookingTest extends TestCase
@@ -65,8 +67,42 @@ class RoomBookingTest extends TestCase
         $this->assertSame(0, RoomBooking::count());
     }
 
+    public function test_unverified_jemaat_is_redirected_to_email_verification_when_booking(): void
+    {
+        $room = $this->createRoom();
+        $unverifiedUser = User::factory()->unverified()->create([
+            'phone' => '6281333333333',
+            'role' => 'jemaat',
+        ]);
+
+        $response = $this->actingAs($unverifiedUser)->post(route('bookings.store'), [
+            'room_id' => $room->id,
+            'booking_date' => Carbon::tomorrow()->toDateString(),
+            'start_time' => '09:00',
+            'end_time' => '11:00',
+            'borrower_name' => 'Belum Verif',
+            'borrower_phone' => '081333333333',
+            'service_unit' => 'Remaja & Pemuda',
+            'purpose' => 'Latihan',
+            'needs_music' => '0',
+            'needs_multimedia' => '0',
+        ]);
+
+        $response->assertRedirect(route('verification.notice'));
+        $this->assertSame(0, RoomBooking::count());
+    }
+
     public function test_authenticated_user_can_book_room_and_slot_becomes_locked_for_others(): void
     {
+        Mail::fake();
+
+        $admin = User::factory()->create([
+            'email' => 'admin.gereja@gmail.com',
+            'phone' => '6281999999999',
+        ]);
+        $admin->role = 'admin';
+        $admin->save();
+
         $room = $this->createRoom();
         $userA = $this->createJemaat('6281111111111');
         $userB = $this->createJemaat('6282222222222');
@@ -89,6 +125,10 @@ class RoomBookingTest extends TestCase
 
         $firstResponse->assertRedirect();
         $firstResponse->assertSessionHas('status');
+
+        Mail::assertSent(NewRoomBookingAdminMail::class, function (NewRoomBookingAdminMail $mail) {
+            return $mail->hasTo('admin.gereja@gmail.com');
+        });
 
         $this->assertDatabaseHas('room_bookings', [
             'room_id' => $room->id,

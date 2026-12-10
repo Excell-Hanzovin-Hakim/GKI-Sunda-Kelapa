@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Mail\EmailVerificationCodeMail;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class JemaatAuthTest extends TestCase
@@ -21,23 +23,47 @@ class JemaatAuthTest extends TestCase
         $response->assertSee('Masuk');
     }
 
-    public function test_jemaat_can_register_and_login_with_indonesian_phone(): void
+    public function test_jemaat_can_register_verify_email_otp_and_login(): void
     {
+        Mail::fake();
+
         $registerResponse = $this->post('/register', [
             'name' => 'Budi Santoso',
+            'email' => 'budi.santoso@yahoo.com',
             'phone' => '081234567890',
             'password' => 'Password123',
             'password_confirmation' => 'Password123',
         ]);
 
-        $registerResponse->assertRedirect(route('jemaat.account'));
+        $registerResponse->assertRedirect(route('verification.notice'));
         $this->assertAuthenticated();
+
+        $sentCode = null;
+        Mail::assertSent(EmailVerificationCodeMail::class, function (EmailVerificationCodeMail $mail) use (&$sentCode) {
+            $sentCode = $mail->code;
+
+            return $mail->hasTo('budi.santoso@yahoo.com');
+        });
+
+        $this->assertNotNull($sentCode);
+        $this->assertSame(6, strlen($sentCode));
+
+        // Kode salah ditolak
+        $this->post(route('verification.verify'), ['code' => '000000'])
+            ->assertSessionHasErrors('code');
+
+        // Kode benar memverifikasi email
+        $this->post(route('verification.verify'), ['code' => $sentCode])
+            ->assertRedirect(route('bookings.index'));
+
+        $this->assertNotNull(User::first()->email_verified_at);
 
         $this->post('/logout')->assertRedirect(route('login'));
         $this->assertGuest();
 
+        // Login menggunakan email
         $loginResponse = $this->post('/login', [
-            'phone' => '081234567890',
+            'login' => 'budi.santoso@yahoo.com',
             'password' => 'Password123',
         ]);
 
@@ -55,7 +81,7 @@ class JemaatAuthTest extends TestCase
         $admin->save();
 
         $response = $this->post('/login', [
-            'phone' => '081299998888',
+            'login' => '081299998888',
             'password' => 'Admin123',
         ]);
 

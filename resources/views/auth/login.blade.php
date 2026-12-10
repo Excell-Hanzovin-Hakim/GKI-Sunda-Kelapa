@@ -8,25 +8,24 @@
     <h1 id="page-title">Selamat datang kembali</h1>
 
     <p class="auth-description">
-        Masuk menggunakan nomor WhatsApp yang kamu daftarkan.
+        Masuk menggunakan email atau nomor WhatsApp yang kamu daftarkan.
     </p>
 
     <form method="POST" action="{{ route('login.store') }}">
         @csrf
 
         <div class="auth-field">
-            <label for="phone">Nomor WhatsApp</label>
+            <label for="login">Email atau Nomor WhatsApp</label>
 
             <input
-                id="phone"
-                name="phone"
-                type="tel"
-                inputmode="tel"
+                id="login"
+                name="login"
+                type="text"
                 autocomplete="username"
-                placeholder="081234567890"
-                value="{{ old('phone') }}"
-                maxlength="40"
-                aria-invalid="{{ $errors->has('phone') ? 'true' : 'false' }}"
+                placeholder="nama@email.com atau 081234567890"
+                value="{{ old('login') }}"
+                maxlength="150"
+                aria-invalid="{{ $errors->has('login') ? 'true' : 'false' }}"
                 required
             >
         </div>

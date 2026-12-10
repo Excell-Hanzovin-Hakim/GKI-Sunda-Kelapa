@@ -8,7 +8,7 @@
     <h1 id="page-title">Mari terhubung</h1>
 
     <p class="auth-description">
-        Buat akun menggunakan nama dan nomor WhatsApp milikmu.
+        Buat akun menggunakan nama, email aktif, dan nomor WhatsApp milikmu.
     </p>
 
     <form method="POST" action="{{ route('register.store') }}">
@@ -27,6 +27,27 @@
                 aria-invalid="{{ $errors->has('name') ? 'true' : 'false' }}"
                 required
             >
+        </div>
+
+        <div class="auth-field">
+            <label for="email">Alamat Email</label>
+
+            <input
+                id="email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                placeholder="nama@gmail.com atau @yahoo.com"
+                value="{{ old('email') }}"
+                maxlength="150"
+                aria-describedby="email-hint"
+                aria-invalid="{{ $errors->has('email') ? 'true' : 'false' }}"
+                required
+            >
+
+            <small id="email-hint" class="auth-hint">
+                Kode verifikasi 6 digit akan dikirim ke email ini.
+            </small>
         </div>
 
         <div class="auth-field">

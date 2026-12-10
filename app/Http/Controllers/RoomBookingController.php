@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\NewRoomBookingAdminMail;
 use App\Models\Room;
 use App\Models\RoomBooking;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -84,6 +87,16 @@ class RoomBookingController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $user = $request->user();
+
+        if ($user->role !== 'admin' && ! $user->email_verified_at) {
+            return redirect()
+                ->route('verification.notice')
+                ->withErrors([
+                    'code' => 'Silakan verifikasi email Anda terlebih dahulu sebelum meminjam ruangan.',
+                ]);
+        }
+
         $validStarts = array_column(RoomBooking::timeSlots(), 'start');
         $validEnds = array_column(RoomBooking::timeSlots(), 'end');
 
@@ -168,6 +181,9 @@ class RoomBookingController extends Controller
             ]);
         });
 
+        $booking->load('room');
+        $this->notifyAdmins($booking);
+
         return redirect()
             ->route('bookings.index', [
                 'room_id' => $booking->room_id,
@@ -177,6 +193,32 @@ class RoomBookingController extends Controller
                 'status',
                 "Peminjaman {$booking->room->name} pada {$booking->formatted_date} pukul {$booking->start_time} - {$booking->end_time} berhasil dicatat."
             );
+    }
+
+    private function notifyAdmins(RoomBooking $booking): void
+    {
+        $recipients = User::query()
+            ->where('role', 'admin')
+            ->whereNotNull('email')
+            ->pluck('email')
+            ->all();
+
+        $extraAdminEmail = trim((string) env('ADMIN_NOTIFICATION_EMAIL', ''));
+        if ($extraAdminEmail !== '' && filter_var($extraAdminEmail, FILTER_VALIDATE_EMAIL)) {
+            $recipients[] = $extraAdminEmail;
+        }
+
+        $recipients = array_values(array_unique(array_filter($recipients)));
+
+        if ($recipients === []) {
+            return;
+        }
+
+        try {
+            Mail::to($recipients)->send(new NewRoomBookingAdminMail($booking));
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     public function cancel(Request $request, RoomBooking $booking): RedirectResponse

@@ -54,6 +54,16 @@
                                     <a href="{{ route('register') }}" class="booking-register-link">Belum punya akun? Daftar</a>
                                 </div>
                             </div>
+                        @elseif (auth()->user()->role !== 'admin' && ! auth()->user()->email_verified_at)
+                            <div class="booking-login-notice" role="region" aria-label="Informasi verifikasi email">
+                                <p>
+                                    <strong>Verifikasi Email Diperlukan:</strong> Masukkan kode verifikasi 6 digit yang dikirim ke
+                                    <strong>{{ auth()->user()->email }}</strong> sebelum mengajukan peminjaman ruangan.
+                                </p>
+                                <div class="booking-login-actions">
+                                    <a href="{{ route('verification.notice') }}" class="booking-login-btn">Verifikasi Email Sekarang</a>
+                                </div>
+                            </div>
                         @endguest
 
                         <form

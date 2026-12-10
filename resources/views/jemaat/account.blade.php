@@ -11,15 +11,17 @@
         Selamat datang di ruang jemaat GKI Sunda Kelapa.
     </p>
 
-    @if (! $user->phone_verified_at)
+    @if (! $user->email_verified_at)
         <div class="auth-alert notice" role="status">
-            Nomor WhatsApp kamu belum terverifikasi.
-            Verifikasi WhatsApp belum tersedia.
-            Fitur absensi belum dapat digunakan.
+            Email kamu belum terverifikasi.
+            <a href="{{ route('verification.notice') }}" style="font-weight:600; text-decoration:underline;">
+                Masukkan kode verifikasi sekarang
+            </a>
+            untuk mengaktifkan fitur peminjaman ruangan.
         </div>
     @else
         <div class="auth-alert success" role="status">
-            Nomor WhatsApp kamu sudah terverifikasi.
+            Email kamu sudah terverifikasi ({{ $user->email }}).
         </div>
     @endif
 
@@ -27,6 +29,11 @@
         <div>
             <dt>Nama lengkap</dt>
             <dd>{{ $user->name }}</dd>
+        </div>
+
+        <div>
+            <dt>Email</dt>
+            <dd>{{ $user->email ?? '-' }}</dd>
         </div>
 
         <div>

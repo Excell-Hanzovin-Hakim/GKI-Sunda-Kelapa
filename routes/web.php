@@ -58,6 +58,17 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    Route::get('/verifikasi-email', [JemaatAuthController::class, 'showVerifyEmail'])
+        ->name('verification.notice');
+
+    Route::post('/verifikasi-email', [JemaatAuthController::class, 'verifyEmail'])
+        ->middleware('throttle:10,1')
+        ->name('verification.verify');
+
+    Route::post('/verifikasi-email/kirim-ulang', [JemaatAuthController::class, 'resendVerificationCode'])
+        ->middleware('throttle:3,1')
+        ->name('verification.resend');
+
     Route::get('/akun', [JemaatAuthController::class, 'account'])
         ->name('jemaat.account');
 
