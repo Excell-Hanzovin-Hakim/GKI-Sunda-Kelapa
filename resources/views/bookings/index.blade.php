@@ -74,30 +74,47 @@
                         >
                             @csrf
 
-                            <!-- 1. PILIH RUANGAN -->
+                            <!-- 1. PILIH LANTAI & RUANGAN -->
+                            @php
+                                $activeRoom = $rooms->firstWhere('id', (int) old('room_id', $selectedRoomId)) ?? $rooms->first();
+                                $floors = $rooms->pluck('location')->filter()->unique()->values();
+                                $activeFloor = $activeRoom?->location ?? $floors->first();
+                            @endphp
                             <div class="booking-field">
-                                <label for="room_id">1. Ruangan yang Ingin Dipinjam</label>
-                                <select id="room_id" name="room_id" required>
-                                    @foreach ($rooms as $room)
-                                        <option
-                                            value="{{ $room->id }}"
-                                            data-capacity="{{ $room->capacity }}"
-                                            data-location="{{ $room->location ?? '-' }}"
-                                            data-description="{{ $room->description ?? '' }}"
-                                            @selected((int) old('room_id', $selectedRoomId) === $room->id)
-                                        >
-                                            {{ $room->name }}
-                                        </option>
-                                    @endforeach
-                                </select>
+                                <div class="booking-form-row">
+                                    <div class="booking-field">
+                                        <label for="room_floor">1a. Pilih Area / Lantai</label>
+                                        <select id="room_floor">
+                                            @foreach ($floors as $floor)
+                                                <option value="{{ $floor }}" @selected($activeFloor === $floor)>
+                                                    {{ $floor }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
 
-                                @php
-                                    $activeRoom = $rooms->firstWhere('id', (int) old('room_id', $selectedRoomId)) ?? $rooms->first();
-                                @endphp
+                                    <div class="booking-field">
+                                        <label for="room_id">1b. Pilih Ruangan</label>
+                                        <select id="room_id" name="room_id" required>
+                                            @foreach ($rooms as $room)
+                                                <option
+                                                    value="{{ $room->id }}"
+                                                    data-capacity="{{ $room->capacity }}"
+                                                    data-location="{{ $room->location ?? '-' }}"
+                                                    data-description="{{ $room->description ?? '' }}"
+                                                    @selected((int) old('room_id', $selectedRoomId) === $room->id)
+                                                >
+                                                    {{ $room->name }} (Kapasitas {{ $room->capacity }} orang)
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+
                                 <div class="room-info-box" id="room-info-box">
                                     <div class="room-info-meta">
-                                        <span><strong>Lokasi:</strong> <span id="room-info-location">{{ $activeRoom->location ?? '-' }}</span></span>
-                    
+                                        <span><strong>Area:</strong> <span id="room-info-location">{{ $activeRoom->location ?? '-' }}</span></span>
+                                        <span><strong>Kapasitas:</strong> <span id="room-info-capacity">{{ $activeRoom->capacity }}</span> orang</span>
                                     </div>
                                     <p id="room-info-description">{{ $activeRoom->description }}</p>
                                 </div>
@@ -362,6 +379,7 @@
     @if ($rooms->isNotEmpty())
         <script>
             document.addEventListener('DOMContentLoaded', () => {
+                const floorSelect = document.getElementById('room_floor');
                 const roomSelect = document.getElementById('room_id');
                 const dateInput = document.getElementById('booking_date');
                 const dayDisplay = document.getElementById('selected-day-display');
@@ -407,12 +425,46 @@
                     }
                 }
 
+                const allRoomOptions = Array.from(roomSelect.options).map(opt => ({
+                    value: opt.value,
+                    text: opt.textContent.trim(),
+                    capacity: opt.dataset.capacity || '-',
+                    location: opt.dataset.location || '-',
+                    description: opt.dataset.description || '',
+                }));
+
+                function filterRoomsByFloor(preserveSelection = false) {
+                    if (!floorSelect) return;
+                    const selectedFloor = floorSelect.value;
+                    const currentValue = roomSelect.value;
+                    const filtered = allRoomOptions.filter(o => o.location === selectedFloor);
+
+                    roomSelect.innerHTML = '';
+                    filtered.forEach(item => {
+                        const opt = document.createElement('option');
+                        opt.value = item.value;
+                        opt.textContent = item.text;
+                        opt.dataset.capacity = item.capacity;
+                        opt.dataset.location = item.location;
+                        opt.dataset.description = item.description;
+                        roomSelect.appendChild(opt);
+                    });
+
+                    if (preserveSelection && filtered.some(o => o.value === currentValue)) {
+                        roomSelect.value = currentValue;
+                    } else if (filtered.length > 0) {
+                        roomSelect.value = filtered[0].value;
+                    }
+
+                    updateRoomInfo();
+                }
+
                 function updateRoomInfo() {
                     const opt = roomSelect.options[roomSelect.selectedIndex];
                     if (!opt) return;
-                    infoLocation.textContent = opt.dataset.location || '-';
-                    infoCapacity.textContent = opt.dataset.capacity || '-';
-                    infoDescription.textContent = opt.dataset.description || '';
+                    if (infoLocation) infoLocation.textContent = opt.dataset.location || '-';
+                    if (infoCapacity) infoCapacity.textContent = opt.dataset.capacity || '-';
+                    if (infoDescription) infoDescription.textContent = opt.dataset.description || '';
                 }
 
                 function clearSelection() {
@@ -536,6 +588,14 @@
                     } finally {
                         slotsGrid.classList.remove('is-loading');
                     }
+                }
+
+                if (floorSelect) {
+                    filterRoomsByFloor(true);
+                    floorSelect.addEventListener('change', () => {
+                        filterRoomsByFloor(false);
+                        fetchAvailability();
+                    });
                 }
 
                 roomSelect.addEventListener('change', () => {
